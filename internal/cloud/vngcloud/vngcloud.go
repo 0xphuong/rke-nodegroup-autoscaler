@@ -96,10 +96,8 @@ func (d *Driver) Get(_ context.Context, id string) (cloud.Instance, error) {
 }
 
 func (d *Driver) Delete(_ context.Context, id string) error {
-	// root disk goes with the VM; node groups are cattle
-	req := compute.NewDeleteServerByIdRequest(id).WithDeleteAllVolume(true)
 	d.mu.Lock()
-	sdkErr := d.cli.VServerGateway().V2().ComputeService().DeleteServerById(req)
+	sdkErr := d.cli.VServerGateway().V2().ComputeService().DeleteServerById(deleteRequest(id))
 	d.mu.Unlock()
 	switch {
 	case sdkErr == nil:
@@ -111,6 +109,13 @@ func (d *Driver) Delete(_ context.Context, id string) error {
 	default:
 		return fmt.Errorf("vngcloud delete server %s: %s", id, describe(sdkErr))
 	}
+}
+
+// deleteRequest deletes the server and its root disk only. deleteAllVolume=true would also delete every data
+// volume still attached, e.g. a PersistentVolume whose CSI detach has not finished; with false, vServer deletes the
+// boot volume and detaches the others (checked against the API: boot volume gone, data volume AVAILABLE).
+func deleteRequest(id string) compute.IDeleteServerByIdRequest {
+	return compute.NewDeleteServerByIdRequest(id).WithDeleteAllVolume(false)
 }
 
 // toInstance maps a vServer to the provider's view. vServer status strings are not documented in the SDK;

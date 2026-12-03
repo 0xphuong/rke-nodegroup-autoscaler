@@ -4,6 +4,21 @@ Mọi thay đổi đáng chú ý của dự án được ghi ở đây. Định 
 version theo [SemVer](https://semver.org/). Mỗi version là một tag `vX.Y.Z`, đồng thời là `version`/`appVersion` của
 chart và tag image `docker.io/binhphuong/rke-nodegroup-autoscaler:X.Y.Z`.
 
+## [0.4.1] - 2026-12-03
+
+### Fixed
+- **Xoá VM làm mất volume của PVC.** Khi VM bị xoá (scale down, repair, rollout) trong lúc CSI chưa detach xong,
+  volume dữ liệu đang gắn bị xoá theo:
+  - VNG Cloud gọi `DeleteServerById` với `deleteAllVolume=true`; nay là `false`. Đã kiểm tra trên API thật: root
+    disk bị xoá cùng VM, data volume được detach và còn nguyên (AVAILABLE).
+  - UCloud gọi `TerminateUHostInstance` với `ReleaseUDisk=true` (và `ReleaseEIP=true`); nay cả hai là `false`. System
+    disk luôn bị xoá cùng host.
+
+### Added
+- Trước khi xoá VM của một node Ready, provider chờ CSI detach hết volume của node (không còn `VolumeAttachment`),
+  tối đa 5 phút, rồi mới gọi API xoá VM. Node NotReady hoặc không còn thì xoá ngay. RBAC thêm
+  `list volumeattachments`.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added
@@ -204,6 +219,7 @@ commit của 0.2.6.
 - Preflight: kiểm tra bộ cert node, CA của cluster, template worker so với cluster thật.
 - CI: test, lint chart; khi có tag thì build image amd64/arm64 và đẩy chart OCI.
 
+[0.4.1]: https://github.com/0xphuong/rke-nodegroup-autoscaler/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/0xphuong/rke-nodegroup-autoscaler/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/0xphuong/rke-nodegroup-autoscaler/compare/v0.2.6...v0.3.3
 [0.2.6]: https://github.com/0xphuong/rke-nodegroup-autoscaler/compare/v0.2.3...v0.2.6

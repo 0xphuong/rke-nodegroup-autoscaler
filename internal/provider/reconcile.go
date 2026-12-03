@@ -192,6 +192,28 @@ func (p *Provider) reconcileRecord(ctx context.Context, r state.Record, v *view)
 		return p.reconcileReplacing(ctx, r, v)
 
 	case state.Deleting:
+		if r.DetachDeadline != nil {
+			left := p.volumeAttachments(ctx, r)
+			if len(left) > 0 && now.Before(*r.DetachDeadline) {
+				return nil
+			}
+			if len(left) > 0 {
+				p.Log.Warn("volumes still attached after the detach wait, deleting the VM anyway (data volumes are kept)",
+					"node", r.Name, "volumeAttachments", left)
+			} else {
+				p.Log.Info("volumes detached, deleting the VM", "node", r.Name)
+			}
+			if err := p.Store.Update(ctx, r.Name, func(x *state.Record) bool {
+				x.DetachDeadline, x.DeletingAt = nil, &now
+				return true
+			}); err != nil {
+				return err
+			}
+			if err := p.Driver.Delete(ctx, r.ID); err != nil && !errors.Is(err, cloud.ErrRetryLater) {
+				return err // retried after deleteRetryAfter
+			}
+			return nil
+		}
 		if r.ID != "" {
 			inst, err := p.Driver.Get(ctx, r.ID)
 			switch {

@@ -249,8 +249,16 @@ func (p *Provider) startDelete(ctx context.Context, r state.Record) error {
 		return nil
 	}
 	now := p.Now()
+	var attached []string
+	if r.ID != "" {
+		attached = p.volumeAttachments(ctx, r)
+	}
 	if err := p.Store.Update(ctx, r.Name, func(x *state.Record) bool {
 		x.Phase, x.DeletingAt, x.TokenHash = state.Deleting, &now, ""
+		if len(attached) > 0 {
+			deadline := now.Add(detachWait)
+			x.DetachDeadline = &deadline
+		}
 		return true
 	}); err != nil {
 		return err
@@ -258,6 +266,11 @@ func (p *Provider) startDelete(ctx context.Context, r state.Record) error {
 	p.Log.Info("deleting instance", "group", r.Group, "node", r.Name, "id", r.ID)
 	if r.ID == "" {
 		return nil // never reached the cloud; reconcile drops the record
+	}
+	if len(attached) > 0 {
+		p.Log.Info("waiting for volumes to detach before deleting the VM", "node", r.Name, "volumeAttachments", attached,
+			"maxWait", detachWait.String())
+		return nil // reconcile deletes the VM once they are gone
 	}
 	if err := p.Driver.Delete(ctx, r.ID); err != nil && !errors.Is(err, cloud.ErrRetryLater) {
 		return err // stays Deleting; reconcile retries

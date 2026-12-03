@@ -48,6 +48,9 @@ make push ARGS="..."         # scripts/release-image.sh: tests, multi-arch build
   runs, delete+create together when the VM is gone/stopped/error or the Node object is lost); **above minSize**
   only delete and let CA scale up. Circuit breaker (`repair.maxUnhealthyPercent`, per group and cluster wide), one
   repair per group, `notReadySince` kept in state. Full case list with timings: `docs/node-repair.md`.
+- Deleting a VM must only delete its root disk: VNG `deleteAllVolume=false`, UCloud `ReleaseUDisk=false` (true lost
+  PVC volumes whose CSI detach had not finished). `provider/detach.go`: `startDelete` of a Ready node waits up to
+  `detachWait` (5m) for its VolumeAttachments (`Record.DetachDeadline`) before calling the cloud.
 - `provider/rollout.go` replaces nodes whose `Record.Spec` differs from `NodeGroup.SpecHash()` (cloud block minus
   tags/chargeType/businessGroup, empty fields dropped so new fields don't change hashes). Reuses repair's
   Replacing phase with `Record.Rollout` set: create first, then cordon + evict (Eviction API) + delete. One step per

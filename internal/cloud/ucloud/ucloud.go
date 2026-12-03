@@ -156,8 +156,8 @@ func (d *Driver) Get(_ context.Context, id string) (cloud.Instance, error) {
 }
 
 // Delete is idempotent: a host that is gone is not an error. A running host is powered off first (UCloud only
-// terminates stopped hosts) and ErrRetryLater returned; once it is Stopped the next call terminates it, with
-// its disks and EIP.
+// terminates stopped hosts) and ErrRetryLater returned; once it is Stopped the next call terminates it. Only the
+// system disk goes with the host: attached data disks (PersistentVolumes not yet detached) and EIPs are kept.
 func (d *Driver) Delete(_ context.Context, id string) error {
 	h, err := d.describe(id)
 	if errors.Is(err, cloud.ErrNotFound) {
@@ -172,8 +172,9 @@ func (d *Driver) Delete(_ context.Context, id string) error {
 		d.scope(&r.Region, &r.ProjectId)
 		r.Zone = ucloud.String(h.Zone)
 		r.UHostId = ucloud.String(id)
-		r.ReleaseUDisk = ucloud.Bool(true)
-		r.ReleaseEIP = ucloud.Bool(true)
+		// never release data disks: a PersistentVolume still attached (CSI detach not finished) would be lost
+		r.ReleaseUDisk = ucloud.Bool(false)
+		r.ReleaseEIP = ucloud.Bool(false)
 		if _, err := d.api.TerminateUHostInstance(r); err != nil {
 			return fmt.Errorf("ucloud terminate %s: %w", id, err)
 		}

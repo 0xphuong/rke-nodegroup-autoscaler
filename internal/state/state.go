@@ -50,6 +50,9 @@ type Record struct {
 	TokenHash   string     `json:"tokenHash,omitempty"`
 	TokenExpiry time.Time  `json:"tokenExpiry,omitempty"`
 	DeletingAt  *time.Time `json:"deletingAt,omitempty"`
+	// DetachDeadline: the VM is not deleted before CSI has detached its volumes (no VolumeAttachment left for the
+	// node) or this time has passed.
+	DetachDeadline *time.Time `json:"detachDeadline,omitempty"`
 	// NodeMissingSince: a Running instance's Node object has been absent since then (VM still there)
 	NodeMissingSince *time.Time `json:"nodeMissingSince,omitempty"`
 	// NotReadySince: start of the current NotReady episode of the node. Kept here because the Ready condition's

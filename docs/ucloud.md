@@ -87,7 +87,7 @@ master.
 | Mạng | `VPCId`, `SubnetId`, `SecurityMode` | `secGroupIds` → chế độ `SecGroup` (tối đa 5, theo thứ tự ưu tiên); `securityGroupId` → chế độ `Firewall`. |
 | Tính tiền | `ChargeType` | Mặc định `Dynamic` (theo giờ): node autoscale sống vài giờ, không nên trả theo tháng. |
 | Xem trạng thái | `DescribeUHostInstance` | Lọc theo `UHostIds`; danh sách rỗng thì driver coi là "VM đã mất". **Cần xác nhận khi test thật:** nếu UCloud trả về mã lỗi thay vì danh sách rỗng cho id đã xoá, record sẽ kẹt ở `Deleting` (log `ucloud describe ...`). |
-| Xoá VM | `PoweroffUHostInstance` → `TerminateUHostInstance` | UCloud **chỉ xoá VM đã tắt**. Lần gọi đầu tắt máy (`Poweroff`), lượt reconcile sau (≤ 30s), khi VM đã `Stopped`, thì `Terminate` kèm `ReleaseUDisk` và `ReleaseEIP`. |
+| Xoá VM | `PoweroffUHostInstance` → `TerminateUHostInstance` | UCloud **chỉ xoá VM đã tắt**. Lần gọi đầu tắt máy (`Poweroff`), lượt reconcile sau (≤ 30s), khi VM đã `Stopped`, thì `Terminate` với `ReleaseUDisk=false`, `ReleaseEIP=false`: chỉ system disk bị xoá theo host, data disk (PVC) và EIP được giữ. |
 
 Trạng thái UHost được hiểu như sau (ảnh hưởng tới node repair, xem [node-repair.md](node-repair.md)):
 

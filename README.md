@@ -218,6 +218,9 @@ Gỡ lỗi trên VM: `/var/log/rke-nodegroup-bootstrap.log`, `docker logs kubele
 - **Image VM dựng sẵn** (Docker, image đã pull): [docs/vm-image.md](docs/vm-image.md).
 - **Node có label của group nhưng VM đã mất** và không có trong state thì bị xoá. Nếu VM vẫn còn, provider chỉ
   ghi log cảnh báo, không tự nhận VM đó về quản lý.
+- **Xoá VM chỉ xoá root disk.** Volume dữ liệu đang gắn (PVC) không bao giờ bị xoá theo VM: VNG Cloud
+  `deleteAllVolume=false`, UCloud `ReleaseUDisk=false`. Trước khi xoá VM của node Ready, provider chờ CSI detach hết
+  volume (`VolumeAttachment`) tối đa 5 phút.
 - **Scale từ 0 node:** khai báo đúng `resources` của flavor, vì Cluster Autoscaler dùng nó để mô phỏng node mới.
 
 ## Phát triển

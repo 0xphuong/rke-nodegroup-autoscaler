@@ -204,7 +204,7 @@ func TestDeletePowersOffThenTerminates(t *testing.T) {
 		t.Fatalf("stopped: want terminate, got %v", err)
 	}
 	r := f.terminated[0]
-	if *r.ReleaseUDisk != true || *r.ReleaseEIP != true || *r.Zone != "sg-02" || *r.Region != "sg" {
+	if *r.ReleaseUDisk || *r.ReleaseEIP || *r.Zone != "sg-02" || *r.Region != "sg" {
 		t.Errorf("terminate request %+v", r)
 	}
 	if err := d.Delete(ctx, "h"); err != nil {
